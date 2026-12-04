@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nautes — 레저보트 정비 관리</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c3559'/%3E%3Cpath d='M12 40 L20 26 L46 26 L52 40 Z' fill='%2338bdf8'/%3E%3Cpath d='M28 14 L28 26 L40 26 Z' fill='%23f8fafc'/%3E%3Cpath d='M8 46 Q20 42 32 46 T56 46' stroke='%23bae6fd' stroke-width='3.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (Desktop) / Top Header -->
+    <aside class="sidebar" aria-label="주 메뉴">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect width="36" height="36" rx="10" fill="url(#marineGrad)"/>
+            <path d="M8 22.5L12.5 15H25.5L28.5 22.5H8Z" fill="#fff"/>
+            <path d="M16.5 8.5V15H23L16.5 8.5Z" fill="#BAE6FD"/>
+            <path d="M6 26.5C10 24.5 14 28.5 18 26.5C22 24.5 26 28.5 30 26.5" stroke="#7DD3FC" stroke-width="2.2" stroke-linecap="round"/>
+            <defs>
+              <linearGradient id="marineGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#0C4A6E"/>
+                <stop offset="1" stop-color="#0284C7"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">Nautes</span>
+          <span class="brand-sub">레저보트 정비 수첩</span>
+        </div>
+      </div>
+
+      <div class="boat-selector-box">
+        <label for="globalBoatFilter" class="field-mini-label">선택된 보트</label>
+        <select id="globalBoatFilter" class="boat-select" aria-label="보트 필터"></select>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-view="dashboard" type="button">
+          <span class="nav-icon" aria-hidden="true">🧭</span>
+          <span>대시보드</span>
+        </button>
+        <button class="nav-item" data-view="schedules" type="button">
+          <span class="nav-icon" aria-hidden="true">⏱️</span>
+          <span>정기 점검 · 소모품</span>
+          <span class="nav-badge" id="navAlertBadge" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="voyages" type="button">
+          <span class="nav-icon" aria-hidden="true">⚓</span>
+          <span>출항 일지</span>
+        </button>
+        <button class="nav-item" data-view="voyage-analytics" type="button">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span>출항 분석</span>
+        </button>
+        <button class="nav-item" data-view="logs" type="button">
+          <span class="nav-icon" aria-hidden="true">🔧</span>
+          <span>정비 내역</span>
+        </button>
+        <button class="nav-item" data-view="maintenance-analytics" type="button">
+          <span class="nav-icon" aria-hidden="true">📈</span>
+          <span>정비 분석</span>
+        </button>
+        <button class="nav-item" data-view="boats" type="button">
+          <span class="nav-icon" aria-hidden="true">🛥️</span>
+          <span>내 보트 · 만기일</span>
+        </button>
+        <button class="nav-item" data-view="specs" type="button">
+          <span class="nav-icon" aria-hidden="true">📋</span>
+          <span>장비 · 연락처 · 노트</span>
+        </button>
+        <button class="nav-item" data-view="raw-records" type="button">
+          <span class="nav-icon" aria-hidden="true">📄</span>
+          <span>세부기록 · 일괄변환</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-outline btn-sm btn-block" id="btnQuickEngineHours" type="button">
+          ⏱️ 엔진 아워 갱신
+        </button>
+        <button class="btn btn-ghost btn-sm btn-block" id="btnOpenSettings" type="button">
+          ⚙️ 백업 · 설정
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="pageTitle" class="page-title">대시보드</h1>
+          <p id="pageSubtitle" class="page-subtitle">보트 상태와 다가오는 정비 일정을 한눈에 확인하세요.</p>
+        </div>
+        <div class="topbar-actions">
+          <select id="mobileBoatFilter" class="boat-select mobile-only" aria-label="보트 필터 모바일"></select>
+          <button class="btn btn-outline btn-sm" id="btnThemeToggle" type="button" title="라이트/다크 테마 전환">🌙</button>
+          <button class="btn btn-outline" id="btnAddVoyageTop" type="button">+ 출항 일지</button>
+          <button class="btn btn-primary" id="btnAddLogTop" type="button">+ 정비 기록</button>
+        </div>
+      </header>
+
+      <main class="content-scroll">
+        <!-- View 1: Dashboard -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">점검 필요 · 임박 항목</h2>
+                  <p class="card-desc">엔진 가동시간(hr)과 경과 기간 중 먼저 도래한 기준입니다.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="schedules" type="button">전체 보기 →</button>
+              </div>
+              <div id="dashboardAlerts" class="stack-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">보유 보트 요약</h2>
+                  <p class="card-desc">운항 후 엔진 아워를 바로 업데이트하세요.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="boats" type="button">보트 관리 →</button>
+              </div>
+              <div id="dashboardBoats" class="stack-list"></div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">정비 지출 추이</h2>
+                  <p class="card-desc">기간별 부품 및 공임 지출 내역</p>
+                </div>
+                <select id="chartRangeSelect" class="input select-sm" aria-label="차트 기간 선택">
+                  <option value="12m">최근 12개월</option>
+                  <option value="6m">최근 6개월</option>
+                  <option value="yearly">연도별 합계</option>
+                </select>
+              </div>
+              <div id="monthlyChartBox" class="chart-box"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">카테고리별 지출 비중</h2>
+                  <p class="card-desc">전체 정비 내역 기준 비용 분포</p>
+                </div>
+              </div>
+              <div id="categoryChartBox" class="chart-box"></div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">최근 정비 내역</h2>
+                  <p class="card-desc">가장 최근에 기록된 작업 목록입니다.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="logs" type="button">전체 내역 →</button>
+              </div>
+              <div id="dashboardRecentLogs" class="stack-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">최근 출항 일지</h2>
+                  <p class="card-desc">가장 최근 운항 기록과 주유·조과 요약입니다.</p>
+                </div>
+                <button class="btn btn-ghost btn-sm" data-goto="voyages" type="button">전체 일지 →</button>
+              </div>
+              <div id="dashboardRecentVoyages" class="stack-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- View 2: Maintenance Schedules -->
+        <section id="view-schedules" class="view-section">
+          <div class="toolbar">
+            <div class="filter-pills" id="scheduleStatusFilter">
+              <button class="pill active" data-status="all" type="button">전체</button>
+              <button class="pill" data-status="overdue" type="button">기한 초과</button>
+              <button class="pill" data-status="due_soon" type="button">점검 임박</button>
+              <button class="pill" data-status="ok" type="button">정상</button>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline btn-sm" id="btnApplyPresets" type="button">📋 기본 주기 프리셋 추가</button>
+              <button class="btn btn-primary btn-sm" id="btnAddSchedule" type="button">+ 점검 항목 추가</button>
+            </div>
+          </div>
+          <div id="schedulesList" class="schedules-grid"></div>
+        </section>
+
+        <!-- View 2b: Voyage Logs -->
+        <section id="view-voyages" class="view-section">
+          <div class="toolbar">
+            <div class="search-filters">
+              <input type="search" id="voyageSearchInput" class="input" placeholder="출항지, 동승자, 조과, 운항 메모 검색...">
+              <select id="voyageYearFilter" class="input select-sm" aria-label="출항 연도 필터">
+                <option value="all">전체 연도</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline btn-sm" data-goto="raw-records" type="button">📄 세부기록 추가</button>
+              <button class="btn btn-outline btn-sm" data-goto="voyage-analytics" type="button">📊 출항 분석 대시보드</button>
+              <button class="btn btn-outline btn-sm" id="btnPrintVoyageReport" type="button">🖨️ 출항일지 출력</button>
+              <button class="btn btn-primary btn-sm" id="btnAddVoyage" type="button">+ 새 출항 일지</button>
+            </div>
+          </div>
+
+          <div class="logs-summary-bar" id="voyagesSummaryBar"></div>
+          <div id="voyagesList" class="logs-list"></div>
+        </section>
+
+        <!-- View 2c: Voyage Analytics Dashboard -->
+        <section id="view-voyage-analytics" class="view-section">
+          <div class="toolbar">
+            <div class="search-filters">
+              <select id="analyticsYearFilter" class="input select-sm" aria-label="분석 연도 필터">
+                <option value="all">전체 연도 (2021~2026)</option>
+              </select>
+              <select id="analyticsMetricSelect" class="input select-sm" aria-label="차트 기준 지표">
+                <option value="count">차트 지표: 출항 횟수 (회)</option>
+                <option value="distanceKm">차트 지표: 운항거리 (km)</option>
+                <option value="durationHours">차트 지표: 운항시간 (hr)</option>
+                <option value="fuelLiters">차트 지표: 주유량 (L)</option>
+                <option value="fuelCost">차트 지표: 주유비용 (₩)</option>
+              </select>
+              <div class="filter-pills" id="analyticsCalendarToggle">
+                <button class="pill active" data-cal-mode="solar" type="button">☀️ 양력 월별</button>
+                <button class="pill" data-cal-mode="lunar" type="button">🌙 음력 월별</button>
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline btn-sm" data-goto="voyages" type="button">⚓ 출항 일지 목록</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="analyticsKpis"></div>
+
+          <!-- Monthly Analysis (Solar / Lunar) -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">월별 출항 · 운항 통계</h2>
+                <p class="card-desc">상단 양력/음력 토글에 따라 월별 출조 패턴, 거리·시간·주유량을 비교합니다. (막대 또는 행 클릭 시 해당 출항 목록 보기)</p>
+              </div>
+            </div>
+            <div id="analyticsMonthChart" class="chart-box"></div>
+            <div class="table-scroll" id="analyticsMonthTable"></div>
+          </article>
+
+          <!-- Monthly Species Dashboard (Heatmap + Selected Species Monthly Trend) -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">🐟 월별 어종 대시보드</h2>
+                <p class="card-desc">1월~12월(양력·음력 전환 연동) 어종별 시즌 분포 히트맵과 선택한 어종의 월별 추이를 확인합니다. (셀 클릭 시 해당 월·어종 일지 보기)</p>
+              </div>
+              <select id="analyticsSpeciesSelect" class="input select-sm" aria-label="어종별 월별 추이 선택"></select>
+            </div>
+            <div id="analyticsSpeciesMonthChart" class="chart-box"></div>
+            <div class="table-scroll" id="analyticsMonthSpeciesMatrix"></div>
+          </article>
+
+          <!-- Species Mention Analysis -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">언급된 어종별 출조 통계</h2>
+                <p class="card-desc">출항 일지의 조과·메모에 언급된 어종 기준 집계입니다. (1회 출항에 여러 어종이 언급된 경우 각 어종에 함께 집계됩니다.)</p>
+              </div>
+            </div>
+            <div class="species-analytics-layout">
+              <div id="analyticsSpeciesChart" class="chart-box" style="align-items:flex-start"></div>
+              <div class="table-scroll" id="analyticsSpeciesTable"></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- View 3: Maintenance Logs -->
+        <section id="view-logs" class="view-section">
+          <div class="toolbar">
+            <div class="search-filters">
+              <input type="search" id="logSearchInput" class="input" placeholder="작업명, 부품, 정비소, 메모 검색...">
+              <select id="logCategoryFilter" class="input select-sm">
+                <option value="all">전체 카테고리</option>
+              </select>
+              <select id="logTypeFilter" class="input select-sm">
+                <option value="all">자가 + 업체 전체</option>
+                <option value="diy">자가정비 (DIY)</option>
+                <option value="shop">전문업체/마리나</option>
+              </select>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline btn-sm" data-goto="raw-records" type="button">📄 세부기록 추가</button>
+              <button class="btn btn-outline btn-sm" data-goto="maintenance-analytics" type="button">📈 정비 분석 대시보드</button>
+              <button class="btn btn-outline btn-sm" id="btnPrintReport" type="button">🖨️ 정비 이력서 출력</button>
+              <button class="btn btn-primary btn-sm" id="btnAddLog" type="button">+ 새 정비 기록</button>
+            </div>
+          </div>
+
+          <div class="logs-summary-bar" id="logsSummaryBar"></div>
+          <div id="logsList" class="logs-list"></div>
+        </section>
+
+        <!-- View 3b: Maintenance Analytics Dashboard -->
+        <section id="view-maintenance-analytics" class="view-section">
+          <div class="toolbar">
+            <div class="search-filters">
+              <select id="maintYearFilter" class="input select-sm" aria-label="정비 분석 연도 필터">
+                <option value="all">전체 연도</option>
+              </select>
+              <select id="maintTypeFilter" class="input select-sm" aria-label="정비 방식 필터">
+                <option value="all">자가 + 업체 전체</option>
+                <option value="diy">자가정비 (DIY)</option>
+                <option value="shop">전문업체/마리나</option>
+              </select>
+              <select id="maintMetricSelect" class="input select-sm" aria-label="정비 차트 지표">
+                <option value="totalCost">차트 지표: 총 비용 (₩)</option>
+                <option value="partsCost">차트 지표: 부품비 (₩)</option>
+                <option value="laborCost">차트 지표: 공임비 (₩)</option>
+                <option value="count">차트 지표: 정비 건수 (건)</option>
+              </select>
+              <div class="filter-pills" id="maintTimeToggle">
+                <button class="pill active" data-maint-time="month" type="button">📅 월별 (1~12월)</button>
+                <button class="pill" data-maint-time="year" type="button">📆 연도별 비교</button>
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-outline btn-sm" data-goto="logs" type="button">🔧 정비 내역 목록</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="maintAnalyticsKpis"></div>
+
+          <!-- Period Comparison -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">기간별 정비 건수 · 비용 추이</h2>
+                <p class="card-desc">상단 토글에 따라 월별(1~12월) 또는 연도별 부품·공임·총 비용을 비교합니다. (막대/행 클릭 시 해당 내역 보기)</p>
+              </div>
+            </div>
+            <div id="maintPeriodChart" class="chart-box"></div>
+            <div class="table-scroll" id="maintPeriodTable"></div>
+          </article>
+
+          <!-- Category Comparison -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">정비 분야(카테고리)별 비교 분석</h2>
+                <p class="card-desc">분야별 정비 건수, 자가/업체 비율, 부품비·공임비·건당 평균 비용을 비교합니다.</p>
+              </div>
+            </div>
+            <div class="species-analytics-layout">
+              <div id="maintCategoryChart" class="chart-box" style="align-items:flex-start"></div>
+              <div class="table-scroll" id="maintCategoryTable"></div>
+            </div>
+          </article>
+
+          <!-- Monthly/Yearly x Category Heatmap & Selected Category Trend -->
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">🔧 정비 분야 × 기간별 분포 대시보드</h2>
+                <p class="card-desc">특정 정비 분야의 기간별 추이와 전체 분야×기간 히트맵을 확인합니다. (셀 클릭 시 해당 분야·기간 정비 내역 보기)</p>
+              </div>
+              <select id="maintCategorySelect" class="input select-sm" aria-label="정비 분야 선택"></select>
+            </div>
+            <div id="maintCategoryPeriodChart" class="chart-box"></div>
+            <div class="table-scroll" id="maintPeriodCategoryMatrix"></div>
+          </article>
+        </section>
+
+        <!-- View 4: My Boats, Expiries & Pre-Departure Checklist -->
+        <section id="view-boats" class="view-section">
+          <div class="toolbar">
+            <div>
+              <h2 class="section-heading">내 보유 보트</h2>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-primary btn-sm" id="btnAddBoat" type="button">+ 보트 등록</button>
+            </div>
+          </div>
+          <div id="boatsGrid" class="boats-grid"></div>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">📅 만기일 · 검사 · 면허 · 보험 관리</h2>
+                <p class="card-desc">보트·무선국·트레일러 검사, 보험 및 각종 면허의 만료일을 추적합니다.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btnAddExpiry" type="button">+ 만기일 추가</button>
+            </div>
+            <div id="expiriesGrid" class="expiries-grid"></div>
+          </article>
+
+          <article class="card checklist-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">⚓ 출항 전 안전·점검 체크리스트</h2>
+                <p class="card-desc">출항 직전 필수 점검 항목을 확인하고 체크 상태를 초기화할 수 있습니다.</p>
+              </div>
+              <div class="toolbar-right">
+                <span class="checklist-progress" id="checklistProgressText">0 / 0 완료</span>
+                <button class="btn btn-outline btn-sm" id="btnResetChecklist" type="button">체크 초기화</button>
+              </div>
+            </div>
+            <div id="preDepartureChecklist" class="checklist-grid"></div>
+          </article>
+        </section>
+
+        <!-- View 5: Equipment Specs, Contacts & Tech Notes -->
+        <section id="view-specs" class="view-section">
+          <div class="toolbar">
+            <div class="search-filters">
+              <input type="search" id="noteSearchInput" class="input" placeholder="장비명, 시리얼, 업체명, 기술 메모 검색...">
+              <div class="filter-pills" id="noteGroupFilter">
+                <button class="pill active" data-note-group="all" type="button">전체</button>
+                <button class="pill" data-note-group="equipment" type="button">장비·스펙</button>
+                <button class="pill" data-note-group="contact" type="button">정비소·연락처</button>
+                <button class="pill" data-note-group="manual" type="button">매뉴얼·기술메모</button>
+                <button class="pill" data-note-group="todo" type="button">예정·미확인</button>
+              </div>
+            </div>
+            <div class="toolbar-right">
+              <button class="btn btn-primary btn-sm" id="btnAddNote" type="button">+ 항목 추가</button>
+            </div>
+          </div>
+          <div id="notesGrid" class="notes-grid"></div>
+        </section>
+
+        <!-- View 6: Raw Source Records & Auto-Converter -->
+        <section id="view-raw-records" class="view-section">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">⚡ 세부기록 새 내용 추가 → 자동 변환 등록</h2>
+                <p class="card-desc">기존 txt 양식(■ 출항일지 또는 번호. 날짜 정비내역) 그대로 붙여넣고 '자동 변환하여 추가'를 누르면 출항일지·정비내역에 자동 등록되고 해당 연도 원본 세부기록 문서에도 자동 덧붙여집니다.</p>
+              </div>
+            </div>
+            <div class="form-grid" style="margin-bottom:10px">
+              <div class="form-field">
+                <label for="rawImportMode">입력 텍스트 유형</label>
+                <select id="rawImportMode" class="input">
+                  <option value="auto">자동 판별 (출항일지 + 정비내역)</option>
+                  <option value="voyage">출항 일지 (■ 일지번호. 날짜...)</option>
+                  <option value="maintenance">정비 내역 (번호. 날짜...)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="rawImportYear">기본 연도 (텍스트에 연도 생략 시 적용)</label>
+                <select id="rawImportYear" class="input">
+                  <option value="2026">2026년</option>
+                  <option value="2027">2027년</option>
+                  <option value="2025">2025년</option>
+                  <option value="2024">2024년</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label for="rawImportBoat">대상 보트</label>
+                <select id="rawImportBoat" class="input"></select>
+              </div>
+              <div class="form-field" style="justify-content:flex-end">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="rawAppendToDoc" checked>
+                  <span>해당 연도·정비 원본 세부기록 문서에도 자동 덧붙이기</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-field form-field-full">
+              <label for="quickRawInput">추가할 세부기록 원문</label>
+              <textarea id="quickRawInput" class="input raw-detail-textarea" rows="8" placeholder="예시 1 (출항일지):
+■ 26-32. 26년 11월 7일(토)
+- 음 9.28(4물, 조류속도 40%)
+- 출항지 : 소년단~말도
+- 동승자 : 송금민
+- 출항 : 06:00 ~ 16:00
+- 운행거리/시간 : 62km (10h)
+- 엔진 누적시간 : 2,101h
+- 추가주유 : 58리터 (11만원)
+- 말도 북쪽 어초 우럭 25여수
+- 2,100h 엔진오일, 하부오일 교환 완료(19.5만원, 형제선외기)
+
+예시 2 (정비내역):
+42. 26.11.8 형제선외기
+- 2,100시간 엔진오일, 하부오일 교환(19.5만원)
+- 선실 우측 누수 실리콘 보강 완료"></textarea>
+            </div>
+            <div class="toolbar-right" style="margin-top:10px;justify-content:flex-end">
+              <button class="btn btn-outline btn-sm" id="btnClearQuickRaw" type="button">입력 비우기</button>
+              <button class="btn btn-outline btn-sm" id="btnPreviewRawImport" type="button">🔍 변환 미리보기</button>
+              <button class="btn btn-primary btn-sm" id="btnExecuteRawImport" type="button">⚡ 자동 변환하여 출항·정비 기록 추가</button>
+            </div>
+            <div id="rawPreviewArea"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">📂 원본 txt 세부기록 전체 보관함</h2>
+                <p class="card-desc">기존 txt 파일 전문이 연도별·정비내역별로 저장되어 있습니다. 직접 수정 저장하거나 미등록 항목을 자동 추출할 수 있습니다.</p>
+              </div>
+              <div class="toolbar-right">
+                <button class="btn btn-outline btn-sm" id="btnDownloadRawDoc" type="button">⬇️ .txt 다운로드</button>
+                <button class="btn btn-outline btn-sm" id="btnSyncRawDocMissing" type="button">⚡ 미등록 항목 자동 추출</button>
+                <button class="btn btn-primary btn-sm" id="btnSaveRawDoc" type="button">💾 원본 저장</button>
+              </div>
+            </div>
+            <div class="toolbar" style="margin-bottom:8px">
+              <div class="filter-pills" id="rawDocTabs"></div>
+              <div class="search-filters" style="max-width:300px">
+                <input type="search" id="rawDocSearchInput" class="input" placeholder="원본 텍스트 내 키워드 검색...">
+              </div>
+            </div>
+            <div id="rawDocMeta" class="raw-doc-meta"></div>
+            <div id="rawDocSearchHits" class="raw-doc-search-hits" hidden></div>
+            <textarea id="rawDocEditor" class="input raw-doc-editor" rows="16" spellcheck="false"></textarea>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav mobile-nav-6" aria-label="모바일 하단 메뉴">
+    <button class="mobile-nav-item active" data-view="dashboard" type="button">
+      <span>🧭</span><small>대시보드</small>
+    </button>
+    <button class="mobile-nav-item" data-view="schedules" type="button">
+      <span>⏱️</span><small>정기점검</small>
+    </button>
+    <button class="mobile-nav-item" data-view="voyages" type="button">
+      <span>⚓</span><small>출항일지</small>
+    </button>
+    <button class="mobile-nav-item" data-view="logs" type="button">
+      <span>🔧</span><small>정비내역</small>
+    </button>
+    <button class="mobile-nav-item" data-view="boats" type="button">
+      <span>🛥️</span><small>보트·만기</small>
+    </button>
+    <button class="mobile-nav-item" data-view="specs" type="button">
+      <span>📋</span><small>장비·노트</small>
+    </button>
+  </nav>
+
+  <!-- Printable Report Area (Visible only on print) -->
+  <section id="printReportArea" class="print-only"></section>
+
+  <!-- Modal Backdrop -->
+  <div id="modalBackdrop" class="modal-backdrop" hidden></div>
+
+  <!-- Boat Modal -->
+  <dialog id="boatModal" class="modal" aria-labelledby="boatModalTitle">
+    <form id="boatForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="boatModalTitle">보트 등록</h3>
+        <button type="button" class="icon-btn" data-close-modal="boatModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="boatId">
+        <div class="form-field">
+          <label for="boatName">보트 이름 <span class="req">*</span></label>
+          <input type="text" id="boatName" class="input" required placeholder="예: 블루마린호, Sea Breeze">
+        </div>
+        <div class="form-field">
+          <label for="boatType">선종</label>
+          <select id="boatType" class="input"></select>
+        </div>
+        <div class="form-field">
+          <label for="boatModel">선체 제조사 / 모델</label>
+          <input type="text" id="boatModel" class="input" placeholder="예: Yamaha YFR-24, Boston Whaler">
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="boatLength">길이 (ft)</label>
+            <input type="number" id="boatLength" class="input" step="0.5" min="1" placeholder="24">
+          </div>
+          <div class="form-field">
+            <label for="boatYear">연식</label>
+            <input type="number" id="boatYear" class="input" min="1960" max="2035" placeholder="2022">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="boatEngineType">엔진 형식</label>
+          <select id="boatEngineType" class="input"></select>
+        </div>
+        <div class="form-field">
+          <label for="boatEngineModel">엔진 모델 / 마력</label>
+          <input type="text" id="boatEngineModel" class="input" placeholder="예: Yamaha F200 (트윈)">
+        </div>
+        <div class="form-field">
+          <label for="boatHours">현재 누적 엔진 아워 (hr) <span class="req">*</span></label>
+          <input type="number" id="boatHours" class="input" step="0.1" min="0" required placeholder="145.5">
+        </div>
+        <div class="form-field">
+          <label for="boatMarina">계류지 / 마리나</label>
+          <input type="text" id="boatMarina" class="input" placeholder="예: 왕산 마리나 C폰툰">
+        </div>
+        <div class="form-field">
+          <label for="boatRegNo">선박 등록번호</label>
+          <input type="text" id="boatRegNo" class="input" placeholder="예: IC-2022-0419">
+        </div>
+        <div class="form-field">
+          <label for="boatInspectionDue">선박안전검사 만료일</label>
+          <input type="date" id="boatInspectionDue" class="input">
+        </div>
+        <div class="form-field form-field-full" id="boatPresetCheckboxWrap">
+          <label class="checkbox-label">
+            <input type="checkbox" id="boatAutoPresets" checked>
+            <span>레저보트 기본 정기점검 항목(엔진오일, 임펠러, 기어오일 등) 자동 생성</span>
+          </label>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="boatNotes">메모 (배터리 규격, 오일 점도 등)</label>
+          <textarea id="boatNotes" class="input" rows="2" placeholder="예: 엔진오일 10W-30 5.5L, 필터 69J-13440-04"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteBoat" hidden>보트 삭제</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="boatModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Quick Engine Hours Modal -->
+  <dialog id="hoursModal" class="modal modal-sm" aria-labelledby="hoursModalTitle">
+    <form id="hoursForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="hoursModalTitle">엔진 가동시간(hr) 업데이트</h3>
+        <button type="button" class="icon-btn" data-close-modal="hoursModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body stack-form">
+        <div class="form-field">
+          <label for="hoursBoatSelect">보트 선택</label>
+          <select id="hoursBoatSelect" class="input"></select>
+        </div>
+        <div class="current-hours-banner">
+          <span>현재 기록된 엔진 아워</span>
+          <strong id="hoursCurrentDisplay">0 hr</strong>
+        </div>
+        <div class="form-field">
+          <label for="hoursNewValue">새 누적 엔진 아워 (hr)</label>
+          <input type="number" id="hoursNewValue" class="input" step="0.1" min="0" required>
+        </div>
+        <div class="quick-add-row">
+          <span>빠른 추가:</span>
+          <button type="button" class="chip-btn" data-add-hours="1">+1 hr</button>
+          <button type="button" class="chip-btn" data-add-hours="3">+3 hr</button>
+          <button type="button" class="chip-btn" data-add-hours="5">+5 hr</button>
+          <button type="button" class="chip-btn" data-add-hours="10">+10 hr</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="hoursModal">취소</button>
+          <button type="submit" class="btn btn-primary">아워 갱신</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Maintenance Log Modal -->
+  <dialog id="logModal" class="modal modal-lg" aria-labelledby="logModalTitle">
+    <form id="logForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="logModalTitle">새 정비 기록</h3>
+        <button type="button" class="icon-btn" data-close-modal="logModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="logId">
+        <div class="form-field">
+          <label for="logBoatId">보트 <span class="req">*</span></label>
+          <select id="logBoatId" class="input" required></select>
+        </div>
+        <div class="form-field">
+          <label for="logDate">정비 일자 <span class="req">*</span></label>
+          <input type="date" id="logDate" class="input" required>
+        </div>
+        <div class="form-field">
+          <label for="logEngineHours">정비 시점 엔진 아워 (hr, 미기록 시 빈칸)</label>
+          <input type="number" id="logEngineHours" class="input" step="0.1" min="0" placeholder="예: 2090">
+        </div>
+        <div class="form-field">
+          <label for="logCategory">카테고리 <span class="req">*</span></label>
+          <select id="logCategory" class="input" required></select>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="logLinkedSchedule">연결할 정기 점검 항목 (선택 시 다음 점검 주기가 자동 갱신됩니다)</label>
+          <select id="logLinkedSchedule" class="input">
+            <option value="">연결 안 함 (일반/수시 정비)</option>
+          </select>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="logTitle">정비 작업 제목 <span class="req">*</span></label>
+          <input type="text" id="logTitle" class="input" required placeholder="예: 100시간 정기 엔진오일 및 기어오일 교체">
+        </div>
+        <div class="form-field">
+          <label for="logServiceType">정비 방식</label>
+          <select id="logServiceType" class="input">
+            <option value="diy">자가정비 (DIY)</option>
+            <option value="shop">전문업체 / 마리나 위탁</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="logProvider">정비소 / 담당자 (자가정비 시 생략 가능)</label>
+          <input type="text" id="logProvider" class="input" placeholder="예: 오션마린 서비스 김기사">
+        </div>
+        <div class="form-field">
+          <label for="logPartsCost">부품·소모품 비용 (₩)</label>
+          <input type="number" id="logPartsCost" class="input" min="0" step="100" value="0">
+        </div>
+        <div class="form-field">
+          <label for="logLaborCost">공임·출장 비용 (₩)</label>
+          <input type="number" id="logLaborCost" class="input" min="0" step="100" value="0">
+        </div>
+        <div class="form-field form-field-full">
+          <label for="logPartsUsed">사용한 부품 / 오일 규격</label>
+          <input type="text" id="logPartsUsed" class="input" placeholder="예: 야마루브 10W-30 6L, 오일필터 1개, 드레인 가스켓 2개">
+        </div>
+        <div class="form-field form-field-full">
+          <label for="logNotes">작업 메모 및 특이사항</label>
+          <textarea id="logNotes" class="input" rows="3" placeholder="폐오일 유화 여부, 아연판 마모 상태, 다음 점검 시 주의사항 등"></textarea>
+        </div>
+        <div class="form-field form-field-full">
+          <div class="raw-detail-label-row">
+            <label for="logRawDetail">세부기록 (원본 텍스트)</label>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnParseLogRawDetail">✨ 원문으로 위 항목 자동 채우기</button>
+          </div>
+          <textarea id="logRawDetail" class="input raw-detail-textarea" rows="5" placeholder="원본 정비내역·출항일지 텍스트 원문이 저장됩니다. 새 원문을 붙여넣고 '원문으로 위 항목 자동 채우기'를 누르면 날짜·비용·분야 등이 자동 입력됩니다."></textarea>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="logPhotoInput">영수증 / 작업 사진 첨부 (선택, 자동 압축 저장)</label>
+          <input type="file" id="logPhotoInput" class="input-file" accept="image/*" multiple>
+          <div id="logPhotoPreview" class="photo-preview-row"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteLog" hidden>내역 삭제</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="logModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Schedule Modal -->
+  <dialog id="scheduleModal" class="modal" aria-labelledby="scheduleModalTitle">
+    <form id="scheduleForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="scheduleModalTitle">정기 점검 항목 추가</h3>
+        <button type="button" class="icon-btn" data-close-modal="scheduleModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="scheduleId">
+        <div class="form-field">
+          <label for="scheduleBoatId">보트 <span class="req">*</span></label>
+          <select id="scheduleBoatId" class="input" required></select>
+        </div>
+        <div class="form-field">
+          <label for="scheduleCategory">카테고리 <span class="req">*</span></label>
+          <select id="scheduleCategory" class="input" required></select>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="scheduleTitle">점검/교체 항목명 <span class="req">*</span></label>
+          <input type="text" id="scheduleTitle" class="input" required placeholder="예: 워터펌프 임펠러 교체">
+        </div>
+        <div class="form-field">
+          <label for="scheduleIntervalHours">가동시간 주기 (hr, 미사용 시 빈칸)</label>
+          <input type="number" id="scheduleIntervalHours" class="input" min="1" step="1" placeholder="예: 100">
+        </div>
+        <div class="form-field">
+          <label for="scheduleIntervalMonths">기간 주기 (개월, 미사용 시 빈칸)</label>
+          <input type="number" id="scheduleIntervalMonths" class="input" min="1" step="1" placeholder="예: 12">
+        </div>
+        <div class="form-field">
+          <label for="scheduleLastHours">마지막 작업 시 엔진 아워 (hr)</label>
+          <input type="number" id="scheduleLastHours" class="input" min="0" step="0.1" placeholder="0">
+        </div>
+        <div class="form-field">
+          <label for="scheduleLastDate">마지막 작업 일자</label>
+          <input type="date" id="scheduleLastDate" class="input">
+        </div>
+        <div class="form-field form-field-full">
+          <label for="scheduleNotes">참고 사항 (부품 번호, 점검 팁 등)</label>
+          <textarea id="scheduleNotes" class="input" rows="2" placeholder="예: 물줄기(텔테일) 약해지면 주기 전이라도 즉시 점검"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteSchedule" hidden>항목 삭제</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="scheduleModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings & Backup Modal -->
+  <dialog id="settingsModal" class="modal modal-sm" aria-labelledby="settingsModalTitle">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">데이터 백업 및 설정</h3>
+        <button type="button" class="icon-btn" data-close-modal="settingsModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body stack-form">
+        <p class="help-text">모든 정비 기록과 보트 정보는 현재 브라우저의 로컬 저장소(LocalStorage)에 안전하게 저장됩니다. 기기 변경이나 백업을 위해 JSON 파일로 내보내 보관하세요.</p>
+        <button type="button" class="btn btn-primary btn-block" id="btnExportJson">⬇️ JSON 백업 파일 내보내기</button>
+        <label class="btn btn-outline btn-block file-btn-label">
+          ⬆️ JSON 백업 파일 불러오기
+          <input type="file" id="importJsonInput" accept="application/json,.json" hidden>
+        </label>
+        <hr class="divider">
+        <button type="button" class="btn btn-outline btn-block" id="btnRestoreSample">🔄 나우테스2호 기본 데이터로 복원</button>
+        <button type="button" class="btn btn-danger-outline btn-block" id="btnClearAllData">🗑️ 모든 데이터 비우기</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Expiry Modal -->
+  <dialog id="expiryModal" class="modal modal-sm" aria-labelledby="expiryModalTitle">
+    <form id="expiryForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="expiryModalTitle">만기일 항목 추가</h3>
+        <button type="button" class="icon-btn" data-close-modal="expiryModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body stack-form">
+        <input type="hidden" id="expiryId">
+        <div class="form-field">
+          <label for="expiryTitle">항목명 <span class="req">*</span></label>
+          <input type="text" id="expiryTitle" class="input" required placeholder="예: 보트 안전검사, 무선국 정기검사, 보트보험">
+        </div>
+        <div class="form-field">
+          <label for="expiryDate">만료일자 (무기한일 경우 빈칸)</label>
+          <input type="date" id="expiryDate" class="input">
+        </div>
+        <div class="form-field">
+          <label for="expiryNotes">세부 정보 (보험사, 담당자 연락처, 허가번호 등)</label>
+          <textarea id="expiryNotes" class="input" rows="3" placeholder="예: DB손해보험 / 담당자 연락처"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteExpiry" hidden>삭제</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="expiryModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Equipment / Contact / Tech Note Modal -->
+  <dialog id="noteModal" class="modal" aria-labelledby="noteModalTitle">
+    <form id="noteForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="noteModalTitle">장비 · 연락처 · 기술메모 추가</h3>
+        <button type="button" class="icon-btn" data-close-modal="noteModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="noteId">
+        <div class="form-field">
+          <label for="noteGroup">분류 <span class="req">*</span></label>
+          <select id="noteGroup" class="input" required>
+            <option value="equipment">장비 · 스펙</option>
+            <option value="contact">정비소 · 업체 연락처</option>
+            <option value="manual">매뉴얼 · 기술 메모</option>
+            <option value="todo">예정 · 미확인 작업</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="noteBoatId">관련 보트</label>
+          <select id="noteBoatId" class="input"></select>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="noteTitle">제목 <span class="req">*</span></label>
+          <input type="text" id="noteTitle" class="input" required placeholder="예: 로렌스 HDS PRO 12, 야마하 게이지 초기화 방법">
+        </div>
+        <div class="form-field form-field-full">
+          <label for="noteSubtitle">요약 (시리얼번호 / 연락처 / 전류·휴즈 등)</label>
+          <input type="text" id="noteSubtitle" class="input" placeholder="예: SERIAL 8190 20128 / 051-293-8589">
+        </div>
+        <div class="form-field form-field-full">
+          <label for="noteBody">상세 내용</label>
+          <textarea id="noteBody" class="input" rows="4" placeholder="상세 스펙, 설정 절차, 점검 메모 등을 입력하세요."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteNote" hidden>삭제</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="noteModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Voyage Log Modal -->
+  <dialog id="voyageModal" class="modal modal-lg" aria-labelledby="voyageModalTitle">
+    <form id="voyageForm" class="modal-form">
+      <div class="modal-header">
+        <h3 id="voyageModalTitle">새 출항 일지</h3>
+        <button type="button" class="icon-btn" data-close-modal="voyageModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body form-grid">
+        <input type="hidden" id="voyageId">
+        <div class="form-field">
+          <label for="voyageBoatId">보트 <span class="req">*</span></label>
+          <select id="voyageBoatId" class="input" required></select>
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="voyageDate">출항 일자 <span class="req">*</span></label>
+            <input type="date" id="voyageDate" class="input" required>
+          </div>
+          <div class="form-field">
+            <label for="voyageCode">일지 번호</label>
+            <input type="text" id="voyageCode" class="input" placeholder="예: 26-32">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="voyageRoute">출항지 · 코스 <span class="req">*</span></label>
+          <input type="text" id="voyageRoute" class="input" required placeholder="예: 소년단~말도~직도">
+        </div>
+        <div class="form-field">
+          <label for="voyageCrew">동승자</label>
+          <input type="text" id="voyageCrew" class="input" placeholder="예: 송금민, 서지훈">
+        </div>
+        <div class="form-field">
+          <label for="voyageTide">물때 · 조류 · 수온</label>
+          <input type="text" id="voyageTide" class="input" placeholder="예: 음 9.13 (4물, 조류속도 42%) | 수온 16도">
+        </div>
+        <div class="form-field">
+          <label for="voyageTimeRange">출입항 시각</label>
+          <input type="text" id="voyageTimeRange" class="input" placeholder="예: 05:00 ~ 16:00">
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="voyageDistance">운행거리 (km)</label>
+            <input type="number" id="voyageDistance" class="input" step="0.1" min="0" placeholder="64">
+          </div>
+          <div class="form-field">
+            <label for="voyageDuration">운항시간 (h)</label>
+            <input type="number" id="voyageDuration" class="input" step="0.5" min="0" placeholder="10">
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="voyageEngineHours">입항 시 누적 엔진 아워 (hr)</label>
+          <input type="number" id="voyageEngineHours" class="input" step="0.1" min="0" placeholder="예: 2101">
+        </div>
+        <div class="form-field-row">
+          <div class="form-field">
+            <label for="voyageFuelLiters">추가 주유량 (L)</label>
+            <input type="number" id="voyageFuelLiters" class="input" step="0.1" min="0" placeholder="60">
+          </div>
+          <div class="form-field">
+            <label for="voyageFuelCost">주유 비용 (₩)</label>
+            <input type="number" id="voyageFuelCost" class="input" step="100" min="0" placeholder="115000">
+          </div>
+        </div>
+        <div class="form-field form-field-full">
+          <label for="voyageCatchSummary">주요 조과 요약</label>
+          <input type="text" id="voyageCatchSummary" class="input" placeholder="예: 우럭 30여수, 부시리 5수 (총 18kg)">
+        </div>
+        <div class="form-field form-field-full">
+          <label for="voyageNotes">운항 · 조황 · 정비 특이사항</label>
+          <textarea id="voyageNotes" class="input" rows="4" placeholder="포인트 공략 패턴, 기상 상황, 운항 중 발견한 보트 점검 사항 등을 기록하세요."></textarea>
+        </div>
+        <div class="form-field form-field-full">
+          <div class="raw-detail-label-row">
+            <label for="voyageRawDetail">세부기록 (원본 텍스트)</label>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnParseVoyageRawDetail">✨ 원문으로 위 항목 자동 채우기</button>
+          </div>
+          <textarea id="voyageRawDetail" class="input raw-detail-textarea" rows="6" placeholder="원본 운항일지 텍스트 원문이 저장됩니다. 새 원문을 붙여넣고 '원문으로 위 항목 자동 채우기'를 누르면 날짜·코스·거리·시간·주유·조과가 자동 입력됩니다."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger-outline" id="btnDeleteVoyage" hidden>일지 삭제</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="voyageModal">취소</button>
+          <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Analytics Drilldown Modal -->
+  <dialog id="analyticsDrillModal" class="modal modal-lg" aria-labelledby="analyticsDrillTitle">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h3 id="analyticsDrillTitle">해당 출항 일지 목록</h3>
+        <button type="button" class="icon-btn" data-close-modal="analyticsDrillModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="analyticsDrillList" class="stack-list"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Photo Viewer Modal -->
+  <dialog id="photoModal" class="modal modal-lg" aria-label="사진 크게 보기">
+    <div class="modal-form">
+      <div class="modal-header">
+        <h3>첨부 사진 보기</h3>
+        <button type="button" class="icon-btn" data-close-modal="photoModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body photo-viewer-body">
+        <img id="photoViewerImg" src="" alt="정비 첨부 사진">
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script defer src="js/voyages-data.js"></script>
+  <script defer src="js/raw-records-data.js"></script>
+  <script defer src="js/raw-parser.js"></script>
+  <script defer src="js/presets.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/logic.js"></script>
+  <script defer src="js/charts.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
